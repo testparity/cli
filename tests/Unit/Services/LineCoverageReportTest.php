@@ -123,7 +123,6 @@ it('uses supplied suite lines to complete native evidence and retains associated
     }
 });
 
-
 it('uses canonical suite lines when per-test reports have inconsistent line identities', function () {
     $source = tempnam(sys_get_temp_dir(), 'parity-native-source-');
     $clover = tempnam(sys_get_temp_dir(), 'parity-native-clover-');

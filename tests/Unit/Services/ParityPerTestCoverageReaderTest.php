@@ -140,7 +140,7 @@ class ParityPerTestCoverageReaderTest extends TestCase
             'files' => [],
         ], JSON_PRETTY_PRINT));
         rmdir($this->tempDir.'/project/.parity/reports');
-        if (!@symlink($externalReports, $this->tempDir.'/project/.parity/reports')) {
+        if (! @symlink($externalReports, $this->tempDir.'/project/.parity/reports')) {
             $this->markTestSkipped('Symbolic links are unavailable in this environment.');
         }
         file_put_contents($this->tempDir.'/project/.parity/index.json', json_encode([
