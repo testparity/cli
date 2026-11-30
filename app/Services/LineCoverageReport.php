@@ -32,7 +32,9 @@ class LineCoverageReport
         if ($suiteLines !== null) {
             $executable = $suiteLines;
         }
-        if ($executable === null || count($executable) !== $total || count(array_unique($executable)) !== count($executable)) {
+        if ($executable === null
+            || ($suiteLines === null && count($executable) !== $total)
+            || count(array_unique($executable)) !== count($executable)) {
             return $report + ['reason' => 'Complete executable line metadata is unavailable.'];
         }
         foreach ($executable as $line) {
