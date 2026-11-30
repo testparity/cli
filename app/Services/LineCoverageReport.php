@@ -26,8 +26,11 @@ class LineCoverageReport
         $executable = $data['executableLines'][$absolute] ?? $data['executableLines'][$relative] ?? null;
         $total = $data['totalExecutable'][$absolute] ?? $data['totalExecutable'][$relative] ?? 0;
         $observed = $data['observedLines'][$absolute] ?? $data['observedLines'][$relative] ?? null;
-        if ($executable === null && $suite !== null && $observed !== null) {
-            $executable = $suite->nativeExecutableLines($absolute, $relative, $total, $observed);
+        $suiteLines = $suite !== null
+            ? $suite->nativeExecutableLines($absolute, $relative, $total, $observed)
+            : null;
+        if ($suiteLines !== null) {
+            $executable = $suiteLines;
         }
         if ($executable === null || count($executable) !== $total || count(array_unique($executable)) !== count($executable)) {
             return $report + ['reason' => 'Complete executable line metadata is unavailable.'];
@@ -38,9 +41,6 @@ class LineCoverageReport
             }
         }
         sort($executable, SORT_NUMERIC);
-        $suiteLines = $suite !== null && $observed !== null
-            ? $suite->nativeExecutableLines($absolute, $relative, $total, $observed)
-            : null;
         $canonicalLines = $suiteLines ?? $executable;
         foreach ($data['lineSignaturesByTest'] ?? [] as $testName => $files) {
             if (! isset($files[$relative])) {

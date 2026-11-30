@@ -112,6 +112,11 @@ it('uses supplied suite lines to complete native evidence and retains associated
         $data['observedLines']['src/Foo.php'] = [2];
         $data['executableLinesByTest']['Tests\\FooTest']['src/Foo.php'] = [2, 4];
         expect((new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite)['complete'])->toBeFalse();
+        $data['executableLinesByTest']['Tests\\FooTest']['src/Foo.php'] = [2];
+        $data['executableLines']['src/Foo.php'] = [2, 3, 4];
+        $data['totalExecutable']['src/Foo.php'] = 2;
+        $report = (new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite);
+        expect($report['complete'])->toBeTrue()->and($report['executableLines'])->toBe([2, 3]);
     } finally {
         unlink($source);
         unlink($clover);
