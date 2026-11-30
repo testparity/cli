@@ -215,6 +215,7 @@ jobs:
           jq -c '.structures[]?.files[]? | select(.source == "app/Services/LineCoverageReport.php") | {source, test, lineCoverage}' "$REPORT_DIRECTORY/report.json"
           if [ -f "$REPORT_DIRECTORY/baseline-comparison.json" ]; then
             cp "$REPORT_DIRECTORY/baseline-comparison.json" baseline-comparison.json
+            jq -c '.. | objects | select(tostring | contains("app/Services/LineCoverageReport.php"))' "$REPORT_DIRECTORY/baseline-comparison.json"
           fi
 
       - name: Upload Parity results
