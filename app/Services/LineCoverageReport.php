@@ -48,7 +48,11 @@ class LineCoverageReport
             }
             $testLines = $data['executableLinesByTest'][$testName][$relative] ?? null;
             if ($suiteLines !== null) {
-                if (! is_array($testLines) || array_diff($testLines, $canonicalLines) !== []) {
+                if (! is_array($testLines)
+                    || ! array_is_list($testLines)
+                    || count(array_filter($testLines, fn ($line): bool => is_int($line) && $line > 0 && $line <= count($lines))) !== count($testLines)
+                    || count(array_unique($testLines)) !== count($testLines)
+                    || array_diff($testLines, $canonicalLines) !== []) {
                     return $report + ['reason' => 'Per-test executable lines are outside full-suite metadata.'];
                 }
             } elseif ($files[$relative] !== SuiteCoverageComparison::lineSignature($canonicalLines)) {
@@ -59,7 +63,11 @@ class LineCoverageReport
             $signature = $data['lineSignaturesByTest'][$test][$relative] ?? null;
             $associatedLines = $data['executableLinesByTest'][$test][$relative] ?? null;
             $associatedMetadataMatches = $suiteLines !== null
-                ? is_array($associatedLines) && array_diff($associatedLines, $canonicalLines) === []
+                ? is_array($associatedLines)
+                    && array_is_list($associatedLines)
+                    && count(array_filter($associatedLines, fn ($line): bool => is_int($line) && $line > 0 && $line <= count($lines))) === count($associatedLines)
+                    && count(array_unique($associatedLines)) === count($associatedLines)
+                    && array_diff($associatedLines, $canonicalLines) === []
                 : $signature === SuiteCoverageComparison::lineSignature($canonicalLines);
             if (! in_array($test, $data['reportedTests'], true) || ! $associatedMetadataMatches) {
                 return $report + ['reason' => 'The associated test report is absent or has inconsistent executable lines.'];

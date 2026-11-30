@@ -113,6 +113,18 @@ it('uses supplied suite lines to complete native evidence and retains associated
         $data['executableLinesByTest']['Tests\\FooTest']['src/Foo.php'] = [2, 4];
         expect((new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite)['complete'])->toBeFalse();
         $data['executableLinesByTest']['Tests\\FooTest']['src/Foo.php'] = [2];
+        foreach ([[2, 2], [2, 4], ['2'], [0], [1 => 2]] as $invalidLines) {
+            $data['executableLinesByTest']['Tests\\FooTest']['src/Foo.php'] = $invalidLines;
+            expect((new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite)['complete'])->toBeFalse();
+        }
+        $data['executableLinesByTest']['Tests\\FooTest']['src/Foo.php'] = [2];
+        $data['lineSignaturesByTest'] = [
+            'Tests\\OtherTest' => ['src/Foo.php' => SuiteCoverageComparison::lineSignature([2, 3])],
+        ];
+        $data['executableLinesByTest']['Tests\\FooTest']['src/Foo.php'] = ['2'];
+        expect((new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite)['complete'])->toBeFalse();
+        $data['lineSignaturesByTest']['Tests\\FooTest'] = ['src/Foo.php' => SuiteCoverageComparison::lineSignature([2])];
+        $data['executableLinesByTest']['Tests\\FooTest']['src/Foo.php'] = [2];
         $data['executableLines']['src/Foo.php'] = [2, 3, 4];
         $data['totalExecutable']['src/Foo.php'] = 2;
         $report = (new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite);
