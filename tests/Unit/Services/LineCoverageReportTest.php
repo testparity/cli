@@ -122,3 +122,36 @@ it('uses supplied suite lines to complete native evidence and retains associated
         unlink($clover);
     }
 });
+
+
+it('uses canonical suite lines when per-test reports have inconsistent line identities', function () {
+    $source = tempnam(sys_get_temp_dir(), 'parity-native-source-');
+    $clover = tempnam(sys_get_temp_dir(), 'parity-native-clover-');
+    file_put_contents($source, "<?php\nreturn 1;\nreturn 2;\n");
+    file_put_contents($clover, '<coverage><file name="src/Foo.php"><line num="2" count="1"/><line num="3" count="0"/></file></coverage>');
+    try {
+        $data = [
+            'attributionComplete' => true,
+            'totalExecutable' => ['src/Foo.php' => 2],
+            'lineCoverage' => ['src/Foo.php' => [2 => ['Tests\\FooTest::one']]],
+            'reportedTests' => ['Tests\\FooTest', 'Tests\\OtherTest'],
+            'lineSignaturesByTest' => [
+                'Tests\\FooTest' => ['src/Foo.php' => SuiteCoverageComparison::lineSignature([2])],
+                'Tests\\OtherTest' => ['src/Foo.php' => SuiteCoverageComparison::lineSignature([2, 3])],
+            ],
+            'executableLinesByTest' => [
+                'Tests\\FooTest' => ['src/Foo.php' => [2]],
+                'Tests\\OtherTest' => ['src/Foo.php' => [2, 3]],
+            ],
+        ];
+        $suite = new SuiteCoverageComparison($clover, sys_get_temp_dir());
+        $report = (new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite);
+
+        expect($report['complete'])->toBeTrue()
+            ->and($report['executableLines'])->toBe([2, 3])
+            ->and($report['coveredLines'])->toBe([2]);
+    } finally {
+        unlink($source);
+        unlink($clover);
+    }
+});
