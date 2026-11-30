@@ -192,6 +192,7 @@ jobs:
         run: |
           cp "$REPORT_DIRECTORY/report.md" parity-comment.md
           cp "$REPORT_DIRECTORY/report.json" parity-results.json
+          jq -c '.structures[]?.files[]? | select(.source == "app/Services/LineCoverageReport.php") | {source, test, lineCoverage}' "$REPORT_DIRECTORY/report.json"
           if [ -f "$REPORT_DIRECTORY/baseline-comparison.json" ]; then
             cp "$REPORT_DIRECTORY/baseline-comparison.json" baseline-comparison.json
           fi
