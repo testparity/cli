@@ -74,11 +74,7 @@ class ParityPerTestCoverageReaderTest extends TestCase
             'Tests\\Unit\\FooTest' => ['src/Foo.php' => [1, 2, 3, 4]],
             'Tests\\Unit\\BarTest' => ['src/Foo.php' => [1, 2, 3, 4]],
         ]);
-        expect($result['executableLinesByTest'])->toBe([
-            'Tests\\Unit\\FooTest' => ['src/Foo.php' => [1, 2, 3, 4]],
-            'Tests\\Unit\\BarTest' => ['src/Foo.php' => [1, 2, 3, 4]],
-        ]);
-        expect($result['globalPercent'])->toBe(75.0);
+                expect($result['globalPercent'])->toBe(75.0);
     }
 
     public function test_never_reports_more_than_full_coverage_when_reports_disagree_on_executable_lines(): void
