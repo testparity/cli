@@ -94,11 +94,23 @@ it('uses supplied suite lines to complete native evidence and retains associated
             'observedLines' => ['src/Foo.php' => [2]],
             'totalExecutable' => ['src/Foo.php' => 2],
             'lineCoverage' => ['src/Foo.php' => [2 => ['Tests\\FooTest::one']]],
+            'reportedTests' => ['Tests\\FooTest', 'Tests\\OtherTest'],
+            'lineSignaturesByTest' => [
+                'Tests\\FooTest' => ['src/Foo.php' => SuiteCoverageComparison::lineSignature([2])],
+                'Tests\\OtherTest' => ['src/Foo.php' => SuiteCoverageComparison::lineSignature([2, 3])],
+            ],
+            'executableLinesByTest' => [
+                'Tests\\FooTest' => ['src/Foo.php' => [2]],
+                'Tests\\OtherTest' => ['src/Foo.php' => [2, 3]],
+            ],
         ];
         $suite = new SuiteCoverageComparison($clover, sys_get_temp_dir());
         $report = (new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite);
         expect($report['complete'])->toBeTrue()->and($report['executableLines'])->toBe([2, 3])->and($report['coveredLines'])->toBe([2]);
         $data['observedLines']['src/Foo.php'] = [3];
+        expect((new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite)['complete'])->toBeFalse();
+        $data['observedLines']['src/Foo.php'] = [2];
+        $data['executableLinesByTest']['Tests\\FooTest']['src/Foo.php'] = [2, 4];
         expect((new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite)['complete'])->toBeFalse();
     } finally {
         unlink($source);

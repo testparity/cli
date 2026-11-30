@@ -38,14 +38,30 @@ class LineCoverageReport
             }
         }
         sort($executable, SORT_NUMERIC);
-        foreach ($data['lineSignaturesByTest'] ?? [] as $files) {
-            if (isset($files[$relative]) && $files[$relative] !== SuiteCoverageComparison::lineSignature($executable)) {
+        $suiteLines = $suite !== null && $observed !== null
+            ? $suite->nativeExecutableLines($absolute, $relative, $total, $observed)
+            : null;
+        $canonicalLines = $suiteLines ?? $executable;
+        foreach ($data['lineSignaturesByTest'] ?? [] as $testName => $files) {
+            if (! isset($files[$relative])) {
+                continue;
+            }
+            $testLines = $data['executableLinesByTest'][$testName][$relative] ?? null;
+            if ($suiteLines !== null) {
+                if (! is_array($testLines) || array_diff($testLines, $canonicalLines) !== []) {
+                    return $report + ['reason' => 'Per-test executable lines are outside full-suite metadata.'];
+                }
+            } elseif ($files[$relative] !== SuiteCoverageComparison::lineSignature($canonicalLines)) {
                 return $report + ['reason' => 'Per-test reports have inconsistent executable lines.'];
             }
         }
         if ($testExists && is_array($data['reportedTests'] ?? null)) {
             $signature = $data['lineSignaturesByTest'][$test][$relative] ?? null;
-            if (! in_array($test, $data['reportedTests'], true) || $signature !== SuiteCoverageComparison::lineSignature($executable)) {
+            $associatedLines = $data['executableLinesByTest'][$test][$relative] ?? null;
+            $associatedMetadataMatches = $suiteLines !== null
+                ? is_array($associatedLines) && array_diff($associatedLines, $canonicalLines) === []
+                : $signature === SuiteCoverageComparison::lineSignature($canonicalLines);
+            if (! in_array($test, $data['reportedTests'], true) || ! $associatedMetadataMatches) {
                 return $report + ['reason' => 'The associated test report is absent or has inconsistent executable lines.'];
             }
         }

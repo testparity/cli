@@ -20,6 +20,7 @@ class ParityPerTestCoverageReader
      *     executableLines?: array<string, list<int>>,
      *     reportedTests?: list<string>,
      *     lineSignaturesByTest?: array<string, array<string, string>>,
+     *     executableLinesByTest?: array<string, array<string, list<int>>>,
      *     complete?: bool,
      *     globalPercent: float|null
      * }
@@ -52,6 +53,7 @@ class ParityPerTestCoverageReader
         $executableByPath = [];
         $incompletePaths = [];
         $lineSignaturesByTest = [];
+        $executableLinesByTest = [];
         $reportedTests = [];
         $validReports = 0;
         $root = $projectRoot !== null ? $this->normalizePath($projectRoot) : null;
@@ -145,6 +147,7 @@ class ParityPerTestCoverageReader
 
                 if ($compareSuite && $hasCompleteLineList) {
                     $lineSignaturesByTest[$testName][$relativePath] = SuiteCoverageComparison::lineSignature($lines);
+                    $executableLinesByTest[$testName][$relativePath] = $lines;
                 }
 
                 foreach ($keys as $key) {
@@ -195,6 +198,7 @@ class ParityPerTestCoverageReader
                 array_diff_key($executableByPath, $incompletePaths)
             ),
             'lineSignaturesByTest' => $lineSignaturesByTest,
+            'executableLinesByTest' => $executableLinesByTest,
             'reportedTests' => array_keys($reportedTests),
             'complete' => $validReports > 0 && $validReports === count($index['reports']),
             'globalPercent' => $globalPercent,
