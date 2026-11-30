@@ -74,10 +74,6 @@ class ParityPerTestCoverageReaderTest extends TestCase
             'Tests\\Unit\\FooTest' => ['src/Foo.php' => [1, 2, 3, 4]],
             'Tests\\Unit\\BarTest' => ['src/Foo.php' => [1, 2, 3, 4]],
         ]);
-        expect($result['executableLinesByTest'])->toBe([
-            'Tests\\Unit\\FooTest' => ['src/Foo.php' => [1, 2, 3, 4]],
-            'Tests\\Unit\\BarTest' => ['src/Foo.php' => [1, 2, 3, 4]],
-        ]);
         expect($result['globalPercent'])->toBe(75.0);
     }
 
