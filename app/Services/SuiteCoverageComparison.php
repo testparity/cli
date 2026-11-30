@@ -24,11 +24,11 @@ final class SuiteCoverageComparison
     }
 
     /** Complete a native XML hit-only list using an explicitly supplied full-suite report. */
-    public function nativeExecutableLines(string $absolutePath, string $relativePath, int $total, ?array $observed = null): ?array
+    public function nativeExecutableLines(string $absolutePath, string $relativePath, ?array $observed = null): ?array
     {
         $executable = $this->suite['executableLines'][$absolutePath] ?? $this->suite['executableLines'][$relativePath] ?? null;
         $covered = $this->suite['coveredLines'][$absolutePath] ?? $this->suite['coveredLines'][$relativePath] ?? [];
-        if ($executable === null || count($executable) !== $total
+        if ($executable === null
             || ($observed !== null && (array_diff($observed, $executable) !== [] || array_diff($observed, $covered) !== []))) {
             return null;
         }

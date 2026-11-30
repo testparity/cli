@@ -126,7 +126,8 @@ it('uses supplied suite lines to complete native evidence and retains associated
         $data['lineSignaturesByTest']['Tests\\FooTest'] = ['src/Foo.php' => SuiteCoverageComparison::lineSignature([2])];
         $data['executableLinesByTest']['Tests\\FooTest']['src/Foo.php'] = [2];
         $data['executableLines']['src/Foo.php'] = [2, 3, 4];
-        $data['totalExecutable']['src/Foo.php'] = 2;
+        // The full-suite Clover map is authoritative when native test reports disagree on their total.
+        $data['totalExecutable']['src/Foo.php'] = 1;
         $report = (new LineCoverageReport)->build($source, $source, 'src/Foo.php', 'Tests\\FooTest', true, $data, $suite);
         expect($report['complete'])->toBeTrue()->and($report['executableLines'])->toBe([2, 3]);
     } finally {

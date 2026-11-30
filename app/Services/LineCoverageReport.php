@@ -27,7 +27,7 @@ class LineCoverageReport
         $total = $data['totalExecutable'][$absolute] ?? $data['totalExecutable'][$relative] ?? 0;
         $observed = $data['observedLines'][$absolute] ?? $data['observedLines'][$relative] ?? null;
         $suiteLines = $suite !== null
-            ? $suite->nativeExecutableLines($absolute, $relative, $total, $observed)
+            ? $suite->nativeExecutableLines($absolute, $relative, $observed)
             : null;
         if ($suiteLines !== null) {
             $executable = $suiteLines;
