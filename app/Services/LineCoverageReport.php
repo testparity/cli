@@ -26,10 +26,15 @@ class LineCoverageReport
         $executable = $data['executableLines'][$absolute] ?? $data['executableLines'][$relative] ?? null;
         $total = $data['totalExecutable'][$absolute] ?? $data['totalExecutable'][$relative] ?? 0;
         $observed = $data['observedLines'][$absolute] ?? $data['observedLines'][$relative] ?? null;
-        if ($executable === null && $suite !== null && $observed !== null) {
-            $executable = $suite->nativeExecutableLines($absolute, $relative, $total, $observed);
+        $suiteLines = $suite !== null
+            ? $suite->nativeExecutableLines($absolute, $relative, $observed)
+            : null;
+        if ($suiteLines !== null) {
+            $executable = $suiteLines;
         }
-        if ($executable === null || count($executable) !== $total || count(array_unique($executable)) !== count($executable)) {
+        if ($executable === null
+            || ($suiteLines === null && count($executable) !== $total)
+            || count(array_unique($executable)) !== count($executable)) {
             return $report + ['reason' => 'Complete executable line metadata is unavailable.'];
         }
         foreach ($executable as $line) {
@@ -38,14 +43,35 @@ class LineCoverageReport
             }
         }
         sort($executable, SORT_NUMERIC);
-        foreach ($data['lineSignaturesByTest'] ?? [] as $files) {
-            if (isset($files[$relative]) && $files[$relative] !== SuiteCoverageComparison::lineSignature($executable)) {
+        $canonicalLines = $suiteLines ?? $executable;
+        foreach ($data['lineSignaturesByTest'] ?? [] as $testName => $files) {
+            if (! isset($files[$relative])) {
+                continue;
+            }
+            $testLines = $data['executableLinesByTest'][$testName][$relative] ?? null;
+            if ($suiteLines !== null) {
+                if (! is_array($testLines)
+                    || ! array_is_list($testLines)
+                    || count(array_filter($testLines, fn ($line): bool => is_int($line) && $line > 0 && $line <= count($lines))) !== count($testLines)
+                    || count(array_unique($testLines)) !== count($testLines)
+                    || array_diff($testLines, $canonicalLines) !== []) {
+                    return $report + ['reason' => 'Per-test executable lines are outside full-suite metadata.'];
+                }
+            } elseif ($files[$relative] !== SuiteCoverageComparison::lineSignature($canonicalLines)) {
                 return $report + ['reason' => 'Per-test reports have inconsistent executable lines.'];
             }
         }
         if ($testExists && is_array($data['reportedTests'] ?? null)) {
             $signature = $data['lineSignaturesByTest'][$test][$relative] ?? null;
-            if (! in_array($test, $data['reportedTests'], true) || $signature !== SuiteCoverageComparison::lineSignature($executable)) {
+            $associatedLines = $data['executableLinesByTest'][$test][$relative] ?? null;
+            $associatedMetadataMatches = $suiteLines !== null
+                ? is_array($associatedLines)
+                    && array_is_list($associatedLines)
+                    && count(array_filter($associatedLines, fn ($line): bool => is_int($line) && $line > 0 && $line <= count($lines))) === count($associatedLines)
+                    && count(array_unique($associatedLines)) === count($associatedLines)
+                    && array_diff($associatedLines, $canonicalLines) === []
+                : $signature === SuiteCoverageComparison::lineSignature($canonicalLines);
+            if (! in_array($test, $data['reportedTests'], true) || ! $associatedMetadataMatches) {
                 return $report + ['reason' => 'The associated test report is absent or has inconsistent executable lines.'];
             }
         }

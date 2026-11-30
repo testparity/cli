@@ -26,6 +26,13 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
+      - name: Checkout candidate TestParity CLI
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: .parity-tool
+          persist-credentials: false
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -46,6 +53,20 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
+      - name: Install candidate CLI dependencies
+        run: composer install --working-dir=.parity-tool --prefer-dist --no-progress --no-interaction
+
+      - name: Build candidate CLI PHAR
+        working-directory: .parity-tool
+        run: |
+          mkdir -p vendor/humbug/php-scoper/vendor-hotfix
+          echo "<?php // vendor-hotfix placeholder" > vendor/humbug/php-scoper/vendor-hotfix/placeholder.php
+          ./vendor/bin/box compile --no-interaction
+          chmod +x parity.phar
+          cp parity.phar "$GITHUB_WORKSPACE/.parity-pilot.phar"
+        env:
+          BOX_CACHE_ENABLED: false
+
       - name: Validate dependencies
         run: |
           composer validate --strict
@@ -57,11 +78,9 @@ jobs:
       - name: Run Pest
         run: XDEBUG_MODE=coverage ./vendor/bin/pest --coverage-xml=coverage-xml --coverage-clover=clover.xml --colors=never
 
-      - name: Prepare stable TestParity pilot
+      - name: Prepare TestParity pilot from candidate branch
         run: |
-          curl --fail --location --silent --show-error https://github.com/testparity/cli/releases/download/v1.5.0/parity.phar -o .parity-pilot.phar
-          echo '161d175ecf30f011749bed5bdfc93d3e72d3a0e533a2ec55d2544553f88b05c7  .parity-pilot.phar' | sha256sum --check
-          # Keep the PHAR beside the project to avoid loading its own Composer classes twice.
+          # Use the PR CLI against the base checkout so both reports use the same evidence schema.
           cat > .parity-pilot <<'SH'
           #!/bin/sh
           for argument in "$@"; do
@@ -83,6 +102,7 @@ jobs:
           mode: check
           cli: ./.parity-pilot
           suite-coverage: clover.xml
+          working-directory: .
 
       - name: Stage base report
         env:
@@ -150,10 +170,17 @@ jobs:
           name: testparity-testparity-cli-base
           path: ${{ github.workspace }}/.parity-baseline
 
-      - name: Prepare stable TestParity pilot
+      - name: Build PHAR
         run: |
-          curl --fail --location --silent --show-error https://github.com/testparity/cli/releases/download/v1.5.0/parity.phar -o .parity-pilot.phar
-          echo '161d175ecf30f011749bed5bdfc93d3e72d3a0e533a2ec55d2544553f88b05c7  .parity-pilot.phar' | sha256sum --check
+          mkdir -p vendor/humbug/php-scoper/vendor-hotfix
+          echo "<?php // vendor-hotfix placeholder" > vendor/humbug/php-scoper/vendor-hotfix/placeholder.php
+          ./vendor/bin/box compile --no-interaction
+          chmod +x parity.phar
+        env:
+          BOX_CACHE_ENABLED: false
+
+      - name: Prepare TestParity pilot from this branch
+        run: |
           # Keep the PHAR beside the project to avoid loading its own Composer classes twice.
           cat > .parity-pilot <<'SH'
           #!/bin/sh
@@ -163,7 +190,7 @@ jobs:
               break
             fi
           done
-          exec php "$GITHUB_WORKSPACE/.parity-pilot.phar" "$@"
+          exec "$GITHUB_WORKSPACE/parity.phar" "$@"
           SH
           chmod +x .parity-pilot
 
@@ -200,14 +227,6 @@ jobs:
             parity-results.json
             parity-comment.md
           retention-days: 30
-
-      - name: Build PHAR
-        run: |
-          mkdir -p vendor/humbug/php-scoper/vendor-hotfix
-          echo "<?php // vendor-hotfix placeholder" > vendor/humbug/php-scoper/vendor-hotfix/placeholder.php
-          ./vendor/bin/box compile --no-interaction
-        env:
-          BOX_CACHE_ENABLED: false
 
       - name: Verify PHAR
         if: runner.os == 'Linux'

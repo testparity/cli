@@ -44,6 +44,7 @@ class ParityPerTestCoverageReaderTest extends TestCase
                 [
                     'path' => 'src/Foo.php',
                     'totalExecutableLines' => 4,
+                    'executableLines' => [1, 2, 3, 4],
                     'coveredLines' => [1, 2],
                 ],
             ],
@@ -55,12 +56,13 @@ class ParityPerTestCoverageReaderTest extends TestCase
                 [
                     'path' => 'src/Foo.php',
                     'totalExecutableLines' => 4,
+                    'executableLines' => [1, 2, 3, 4],
                     'coveredLines' => [2, 4],
                 ],
             ],
         ], JSON_PRETTY_PRINT));
 
-        $result = (new ParityPerTestCoverageReader)->read($this->tempDir.'/project/.parity', $this->tempDir.'/project');
+        $result = (new ParityPerTestCoverageReader)->read($this->tempDir.'/project/.parity', $this->tempDir.'/project', true);
         $absolutePath = realpath($this->tempDir.'/project/src/Foo.php');
 
         expect($result['coverage']['src/Foo.php'])->toBe(75.0);
@@ -68,6 +70,10 @@ class ParityPerTestCoverageReaderTest extends TestCase
         expect($result['totalExecutable']['src/Foo.php'])->toBe(4);
         expect($result['testsByFile']['src/Foo.php'])->toBe(['Tests\\Unit\\FooTest', 'Tests\\Unit\\BarTest']);
         expect($result['lineCoverage']['src/Foo.php'][2])->toBe(['Tests\\Unit\\FooTest', 'Tests\\Unit\\BarTest']);
+        expect($result['executableLinesByTest'])->toBe([
+            'Tests\\Unit\\FooTest' => ['src/Foo.php' => [1, 2, 3, 4]],
+            'Tests\\Unit\\BarTest' => ['src/Foo.php' => [1, 2, 3, 4]],
+        ]);
         expect($result['globalPercent'])->toBe(75.0);
     }
 

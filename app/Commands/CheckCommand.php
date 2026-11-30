@@ -594,6 +594,7 @@ class CheckCommand extends Command
 
         $coverageMap = [];
         $lineSignaturesByTest = [];
+        $executableLinesByTest = [];
         $testsByFile = [];
         $lineCoverage = [];
         $totalExecutable = [];
@@ -603,6 +604,7 @@ class CheckCommand extends Command
             $reader = new ParityPerTestCoverageReader;
             $result = $reader->read($coveragePath, $projectRoot, $compareSuite);
             $lineSignaturesByTest = $result['lineSignaturesByTest'] ?? [];
+            $executableLinesByTest = $result['executableLinesByTest'] ?? [];
             $coverageMap = $result['coverage'];
             $testsByFile = $result['testsByFile'];
             $lineCoverage = $result['lineCoverage'] ?? [];
@@ -637,7 +639,7 @@ class CheckCommand extends Command
         $reportedTests = $result['reportedTests'] ?? null;
         $observedLines = $result['observedLines'] ?? [];
 
-        return compact('observedLines', 'executableLines', 'attributionComplete', 'reportedTests', 'coverageMap', 'testsByFile', 'lineCoverage', 'totalExecutable', 'globalPercent', 'hasAttributionCoverage', 'lineSignaturesByTest');
+        return compact('observedLines', 'executableLines', 'attributionComplete', 'reportedTests', 'coverageMap', 'testsByFile', 'lineCoverage', 'totalExecutable', 'globalPercent', 'hasAttributionCoverage', 'lineSignaturesByTest', 'executableLinesByTest');
     }
 
     private function warnTestsNotMatchingAnyStructure(array $testsByFile, array $expectedTestPaths, NamespaceHelper $namespaceHelper): void
