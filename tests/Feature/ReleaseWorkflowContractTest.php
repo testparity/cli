@@ -27,6 +27,7 @@ it('preserves branch validation and attributable Parity result artifacts', funct
         ->toContain('mode: check')
         ->toContain('cli: ./.parity-pilot')
         ->toContain('suite-coverage: clover.xml')
+        ->toContain('working-directory: .')
         ->toContain('ref: ${{ github.event.pull_request.base.sha }}')
         ->toContain('ref: ${{ github.event.pull_request.head.sha }}')
         ->toContain('path: .parity-tool')

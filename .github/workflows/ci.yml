@@ -101,6 +101,7 @@ jobs:
           mode: check
           cli: ./.parity-pilot
           suite-coverage: clover.xml
+          working-directory: .
 
       - name: Stage base report
         env:
