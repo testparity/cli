@@ -63,6 +63,7 @@ jobs:
           echo "<?php // vendor-hotfix placeholder" > vendor/humbug/php-scoper/vendor-hotfix/placeholder.php
           ./vendor/bin/box compile --no-interaction
           chmod +x parity.phar
+          cp parity.phar "$GITHUB_WORKSPACE/.parity-pilot.phar"
         env:
           BOX_CACHE_ENABLED: false
 
@@ -88,7 +89,7 @@ jobs:
               break
             fi
           done
-          exec php "$GITHUB_WORKSPACE/.parity-tool/parity.phar" "$@"
+          exec php "$GITHUB_WORKSPACE/.parity-pilot.phar" "$@"
           SH
           chmod +x .parity-pilot
 
