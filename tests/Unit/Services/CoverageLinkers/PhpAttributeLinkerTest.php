@@ -263,4 +263,11 @@ PHP;
 
         expect((new PhpAttributeLinker)->extractCoveredClasses($source, [], 'App'))->toBe(['App\Foo', 'App\Bar']);
     }
+
+    public function test_skips_an_attribute_with_unbalanced_parentheses(): void
+    {
+        $source = "<?php\n#[CoversClass(Foo::class]\nfinal class FooTest {}\n";
+
+        expect((new PhpAttributeLinker)->extractCoveredClasses($source, [], 'App'))->toBe([]);
+    }
 }

@@ -7,6 +7,7 @@ namespace Tests\Unit\Services;
 use App\Services\CoverageLinkers\CoverageLinkerRegistry;
 use App\Services\NamespaceHelper;
 use App\Services\ParityChecker;
+use Composer\Autoload\ClassLoader;
 use PHPUnit\Framework\TestCase;
 
 class ParityCheckerTest extends TestCase
@@ -149,5 +150,21 @@ PHP;
             'Bar' => 'App\Bar',
             'Baz' => 'App\Baz',
         ]);
+    }
+
+    public function test_keeps_the_running_autoloader(): void
+    {
+        $root = sys_get_temp_dir().'/parity-autoload-'.uniqid();
+        mkdir($root.'/vendor', 0777, true);
+        file_put_contents($root.'/vendor/autoload.php', '<?php throw new RuntimeException("loaded twice");');
+
+        try {
+            (new ParityChecker(new NamespaceHelper, $root))->ensureAutoloadLoaded();
+            expect(class_exists(ClassLoader::class, false))->toBeTrue();
+        } finally {
+            unlink($root.'/vendor/autoload.php');
+            rmdir($root.'/vendor');
+            rmdir($root);
+        }
     }
 }

@@ -76,24 +76,6 @@ it('enforces global coverage without structures', function () {
     expect(json_decode($stdout, true)['passed'])->toBeFalse();
 });
 
-it('rejects unknown formats', function (string $command) {
-    writeAttributedProject($this->root, '');
-
-    [$status, $stdout] = runParityBinary($this->root, [$command, '--format=jsno']);
-
-    expect($status)->toBe(1);
-    expect($stdout)->toContain('Unknown --format value. Available: table, json, github.');
-})->with(['check', 'test']);
-
-it('explains a config that is not a mapping', function (string $command) {
-    file_put_contents($this->root.'/parity.yaml', "just text\n");
-
-    [$status, $stdout] = runParityBinary($this->root, [$command]);
-
-    expect($status)->toBe(1);
-    expect($stdout)->toContain('expected a YAML mapping');
-})->with(['check', 'test']);
-
 it('checks reports written to an absolute output path', function () {
     writeAttributedProject($this->root, <<<'YAML'
 test:

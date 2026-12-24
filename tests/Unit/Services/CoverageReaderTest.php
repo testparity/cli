@@ -261,6 +261,8 @@ XML;
 
         expect($read('<class filename="src/Foo.cs" line-rate="0"><lines><line number="1" hits="0"/><line number="2" hits="0"/><line number="3" hits="0"/></lines></class>'
             .'<class filename="src/Foo.cs" line-rate="1"><lines><line number="3" hits="1"/><line number="9" hits="1"/></lines></class>')['src/Foo.cs'])->toBe(50.0);
+        expect($read('<class filename="src/Foo.cs"><lines><line hits="1"/><line hits="0"/></lines></class>'
+            .'<class filename="src/Foo.cs"><lines><line hits="0"/><line hits="0"/></lines></class>')['src/Foo.cs'])->toBe(25.0);
         expect($read('<class filename="src/Foo.cs" line-rate="0.25"/><class filename="src/Foo.cs" line-rate="1"/>')['src/Foo.cs'])->toBe(25.0);
     }
 }
