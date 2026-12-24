@@ -38,7 +38,7 @@ class MatchedCoverageRule implements RuleInterface
         $linesCoveredByMatch = 0;
         foreach ($context->lineCoverage as $lineTests) {
             foreach ($lineTests as $testName) {
-                if (str_contains($testName, $context->expectedTestClassName)) {
+                if ($context->isExpectedTest($testName)) {
                     $linesCoveredByMatch++;
                     break;
                 }

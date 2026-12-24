@@ -66,6 +66,7 @@ class RuleContext
     public readonly string $expectedTestClassName;   // default: ''
     public readonly array $lineCoverage;             // default: []
     public readonly int $totalExecutableLines;       // default: 0
+    public readonly string $expectedTestIdentifier;  // default: ''
 }
 ```
 
@@ -73,6 +74,8 @@ S002-IF-003.a When no test file exists, `testAbsolutePath`, `testRelativePath`, 
 S002-IF-003.b `coveringTests` **MUST** be an array of fully qualified test method name strings (e.g. `Tests\Unit\FooTest::testBar`).
 S002-IF-003.c `lineCoverage` **MUST** be an associative array where keys are line numbers (int) and values are arrays of test name strings that cover that line.
 S002-IF-003.d `expectedTestClassName` **MUST** be the short class name of the expected test file (e.g. `FooServiceTest`), derived from the test file path's basename without extension.
+S002-IF-003.e `expectedTestIdentifier` **MUST** be the qualified identifier of the expected test when the coverage report names that test, and an empty string otherwise.
+S002-IF-003.f `isExpectedTest(string $testName): bool` **MUST** implement the matching defined by S002-FR-010.h.
 
 ### RuleRegistry Public API
 

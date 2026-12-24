@@ -27,11 +27,7 @@ class CoverageAttributionRule implements RuleInterface
     public function evaluate(RuleContext $context, array $params): RuleResult
     {
         $coveringTests = $context->coveringTests;
-        $expectedTestClass = $context->expectedTestClassName;
-
-        $otherTests = $expectedTestClass !== ''
-            ? array_values(array_filter($coveringTests, fn (string $t): bool => ! str_contains($t, $expectedTestClass)))
-            : $coveringTests;
+        $otherTests = array_filter($coveringTests, fn (string $test): bool => ! $context->isExpectedTest($test));
 
         // Store both counts in value for formatting
         $totalCount = count($coveringTests);

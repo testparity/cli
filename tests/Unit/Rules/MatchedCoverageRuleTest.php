@@ -200,12 +200,11 @@ class MatchedCoverageRuleTest extends TestCase
         expect($result->value)->toBe('25%');
     }
 
-    public function test_evaluate_matches_by_substring_of_test_class_name(): void
+    public function test_evaluate_does_not_match_a_longer_test_class_name(): void
     {
-        // expectedTestClassName = 'FooTest' — should match 'Tests\Unit\FooTest::...'
         $lineCoverage = [
             1 => ['Tests\\Unit\\FooTest::test_a'],
-            2 => ['SomeFooTestHelper::method'], // also contains 'FooTest'
+            2 => ['SomeFooTestHelper::method'],
         ];
 
         $context = $this->makeContext(
@@ -215,7 +214,7 @@ class MatchedCoverageRuleTest extends TestCase
         $result = $this->rule->evaluate($context, []);
 
         expect($result->passed)->toBeTrue();
-        expect($result->value)->toBe('50%');
+        expect($result->value)->toBe('25%');
     }
 
     public function test_format_cell_returns_gray_dash_for_skipped(): void

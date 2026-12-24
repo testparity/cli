@@ -46,6 +46,7 @@ class CoverageAttributionRuleTest extends TestCase
     {
         expect($this->rule->formatCell(RuleResult::pass('0|0')))->toBe('<fg=gray>-</>');
         expect($this->rule->formatCell(RuleResult::pass('4|2')))->toBe('4');
+        expect($this->rule->formatOtherCell(RuleResult::pass(null)))->toBe('<fg=gray>-</>');
         expect($this->rule->formatOtherCell(RuleResult::pass('4|0')))->toBe('<fg=gray>-</>');
         expect($this->rule->formatOtherCell(RuleResult::pass('4|2')))->toBe('<fg=yellow>2</>');
     }
@@ -54,6 +55,7 @@ class CoverageAttributionRuleTest extends TestCase
     {
         expect($this->rule->name())->toBe('coverage-attribution');
         expect($this->rule->columnHeader())->toBe('#');
+        expect($this->rule->parameters())->toHaveKey('show_names');
         expect($this->rule->isEnforced())->toBeFalse();
     }
 

@@ -89,18 +89,19 @@ S002-FR-009.d `isEnforced()` **MUST** return `true`.
 S002-FR-010 [P2] The `matched-coverage` rule **MUST** compute coverage contributed only by the matching test class, using per-line coverage attribution from PHPUnit XML data.
 S002-FR-010.a If no test exists or `expectedTestClassName` is empty, `evaluate()` **MUST** return `RuleResult::pass('-')` (skip).
 S002-FR-010.b If `totalExecutableLines` is 0, `evaluate()` **MUST** return `RuleResult::pass('-')` (skip).
-S002-FR-010.c The rule **MUST** iterate `lineCoverage` and count lines where at least one covering test name contains `expectedTestClassName`.
+S002-FR-010.c The rule **MUST** iterate `lineCoverage` and count lines where at least one covering test belongs to the expected test (see S002-FR-010.h).
 S002-FR-010.d The matched coverage percentage **MUST** be calculated as `round(100.0 * matchedLines / totalExecutableLines, 2)`.
 S002-FR-010.e The rule **MUST** accept an optional `min` parameter (numeric, 0-100). When `min` is set and matched coverage is below it, `evaluate()` **MUST** return `RuleResult::fail()`.
 S002-FR-010.f When `min` is not set, the rule **MUST** always pass (informational mode).
 S002-FR-010.g `isEnforced()` **MUST** return `true`.
+S002-FR-010.h A covering test belongs to the expected test when its name contains `expectedTestClassName` as a complete identifier: `SuperFooTest` **MUST NOT** match `FooTest`. When the report names the exact expected test identifier, other qualified names with the same short name (e.g. `Tests\Admin\UserTest` for `Tests\UserTest`) **MUST NOT** match.
 
 ### Built-in Rule: coverage-attribution
 
 S002-FR-011 [P2] The `coverage-attribution` rule **MUST** report how many tests cover a source file and how many of those are non-matching (other) tests.
 S002-FR-011.a `evaluate()` **MUST** always return `RuleResult::pass()` (this rule never fails).
 S002-FR-011.b The result value **MUST** be formatted as `"totalCount|otherCount"` (pipe-separated integers).
-S002-FR-011.c "Other" tests are those in `coveringTests` whose name does not contain `expectedTestClassName`.
+S002-FR-011.c "Other" tests are those in `coveringTests` that do not belong to the expected test (see S002-FR-010.h).
 S002-FR-011.d If `expectedTestClassName` is empty, all covering tests **MUST** be counted as "other".
 S002-FR-011.e `isEnforced()` **MUST** return `false`.
 S002-FR-011.f The rule **MUST** provide a `formatOtherCell(RuleResult)` method for rendering the second ("Other") column, in addition to the standard `formatCell()`.

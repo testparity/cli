@@ -1,6 +1,6 @@
 <?php
 
-// Specs: S001-FR-004, S001-FR-005, S008-FR-009, S008-FR-013, S008-FR-022, S010-FR-005
+// Specs: S001-FR-004, S001-FR-005, S002-FR-010, S008-FR-009, S008-FR-013, S008-FR-022, S010-FR-005
 
 use Symfony\Component\Process\Process;
 
@@ -37,6 +37,33 @@ beforeEach(function () {
 
 afterEach(function () {
     removeTemporaryParityProject($this->root);
+});
+
+it('does not credit a same-named test from another namespace', function () {
+    writeAttributedProject($this->root, "structure:\n  - {name: App, paths: {source: src, test: tests}, rules: [matched-coverage]}\n");
+
+    [$status, $stdout] = runParityBinary($this->root, ['check', '--format=json']);
+    $files = array_column(json_decode($stdout, true)['structures'][0]['files'], null, 'source');
+
+    expect($status)->toBe(0);
+    expect($files['src/User.php']['rules']['matched-coverage']['value'])->toBe('50%');
+    expect($files['src/User.php']['rules']['coverage-attribution']['value'])->toBe('2|1');
+    expect($files['src/Admin/User.php']['rules']['matched-coverage']['value'])->toBe('100%');
+});
+
+it('accepts numeric test names', function () {
+    writeAttributedProject($this->root, "structure:\n  - {name: App, paths: {source: src, test: tests}, rules: [matched-coverage]}\n");
+    mkdir($this->root.'/per-test');
+    file_put_contents($this->root.'/per-test/index.json', json_encode(['version' => 1, 'kind' => 'parity-per-test-coverage', 'reports' => [['test' => '123', 'path' => 'reports/a.json']]]));
+    mkdir($this->root.'/per-test/reports');
+    file_put_contents($this->root.'/per-test/reports/a.json', json_encode(['version' => 1, 'test' => '123', 'files' => [['path' => 'src/User.php', 'coveragePercent' => 100, 'totalExecutableLines' => 1, 'lines' => [['line' => 1, 'coveredBy' => ['123']]]]]]));
+    file_put_contents($this->root.'/parity.yaml', str_replace('parity-coverage.json', 'per-test', file_get_contents($this->root.'/parity.yaml')));
+
+    [$status, $stdout, $stderr] = runParityBinary($this->root, ['check', '--format=json']);
+
+    expect($stderr)->not->toContain('TypeError');
+    expect($stdout)->toBeJson();
+    expect($status)->toBe(0);
 });
 
 it('lists covering tests in the table when asked', function (array $options, string $rule, bool $listed) {
