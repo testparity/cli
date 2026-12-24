@@ -163,7 +163,8 @@ class RuleRegistry
             }
             $allowed = explode(',', substr($part, 3));
             foreach ($items as $item) {
-                if (! in_array($item, $allowed, true)) {
+                $isListable = is_string($item) || is_int($item) || is_float($item);
+                if (! $isListable || ! in_array((string) $item, $allowed, true)) {
                     $given = is_scalar($item) ? "'{$item}'" : get_debug_type($item);
                     throw new \InvalidArgumentException("Rule '{$ruleName}' parameter '{$key}' contains unknown value {$given}. Available: ".implode(', ', $allowed));
                 }

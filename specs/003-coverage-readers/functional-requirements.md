@@ -72,7 +72,7 @@ S003-FR-017 [P1] The `CoverageReader` **MUST** parse Cobertura XML files and ret
 S003-FR-017.a Per-file coverage **MUST** be read from each `<class filename="..." line-rate="...">` element when `line-rate` is present.
 S003-FR-017.b The `line-rate` value **MUST** be converted from a decimal ratio to a percentage by multiplying by 100.
 S003-FR-017.c If a Cobertura class omits `line-rate`, coverage **MUST** be computed from nested `<line hits="...">` elements as `(covered lines / total lines) * 100`.
-S003-FR-017.e When several `<class>` elements share a filename, their coverage **MUST** be combined over the union of their lines; without line elements, the lowest `line-rate` **MUST** be used.
+S003-FR-017.e When several `<class>` elements share a filename, their coverage **MUST** be combined over the union of their lines, ignoring classes without line elements; when none has line elements, the lowest `line-rate` **MUST** be used.
 S003-FR-017.d Cobertura paths **MUST** use the same absolute and project-relative key behavior as Clover paths.
 
 S003-FR-018 [P1] The `CoverageReader` **MUST** provide project-level coverage for Cobertura XML by reading the root `<coverage line-rate="...">` attribute.

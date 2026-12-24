@@ -100,10 +100,18 @@ test:
   command: "cp parity-coverage.json {coverage}"
   coverage: ".parity/tmp/{slug}.json"
 structure:
-  - {name: App, paths: {source: src, test: tests}, rules: [test-exists]}
+  - {name: App, paths: {source: src, test: tests}, rules: [matched-coverage: {min: 1}]}
 YAML);
+    // Without a fallback, only the generated reports can satisfy the check.
+    file_put_contents($this->root.'/parity.yaml', str_replace('coverage_xml: parity-coverage.json', 'coverage_xml: missing.json', file_get_contents($this->root.'/parity.yaml')));
 
-    [$status, $stdout] = runParityBinary($this->root, ['test', '--format=json', '--output='.$this->root.'/.parity/absolute']);
+    $output = $this->root.'-reports';
+    try {
+        [$status, $stdout] = runParityBinary($this->root, ['test', '--format=json', '--output='.$output]);
+        expect(is_file($output.'/index.json'))->toBeTrue();
+    } finally {
+        removeTemporaryParityProject($output);
+    }
 
     expect($stdout)->toBeJson();
     expect($status)->toBe(0);

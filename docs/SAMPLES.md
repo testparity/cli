@@ -34,9 +34,9 @@ Every sample has one weakly owned file and one strongly owned file. In the weak 
 | Pest | `code/src/Slugger.php` | 80% | 40% | 85.71% |
 | Jest | `code/src/sum.js` | 85.71% | 42.86% | 90% |
 | Mocha | `code/src/greeting.js` | 85.71% | 42.86% | 90% |
-| Vitest | `code/src/formatCurrency.ts` | 83.33% | 50% | 87.5% |
+| Vitest | `code/src/formatCurrency.ts` | 88.89% | 55.56% | 90.91% |
 
-Every project passes its 80% global gate, yet no weakly owned file has more than half of its lines covered by its own test.
+Every project passes its 80% global gate, yet at best the belonging test covers 55.56% of the weakly owned file.
 
 Each sample README documents its exact source files, tests, and thresholds.
 

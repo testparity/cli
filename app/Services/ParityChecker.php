@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Services\CoverageLinkers\CoverageLinkerRegistry;
+use App\Services\CoverageLinkers\PhpComments;
 use Composer\Autoload\ClassLoader;
 
 /**
@@ -121,6 +122,7 @@ class ParityChecker
     /** @return array<string, string> short name => FQCN */
     public function extractUseMap(string $source): array
     {
+        $source = PhpComments::blank($source);
         $map = [];
         if (preg_match_all('/\buse\s+([\w\\\\]+)(?:\s+as\s+(\w+))?\s*;/', $source, $m, PREG_SET_ORDER)) {
             foreach ($m as $match) {

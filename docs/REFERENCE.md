@@ -73,7 +73,7 @@ Top-level keys:
 | Key | Type | Default | Purpose |
 | --- | --- | --- | --- |
 | `settings` | map | `{}` | File naming and namespace/path behavior. |
-| `coverage_xml` | string or list | `[parity-coverage.json, coverage-xml, clover.xml, cobertura.xml]` | Coverage candidates, checked in order. Prefer attribution-capable sources first. |
+| `coverage_xml` | string or list | `[.parity/per-test, parity-coverage.json, coverage-xml, clover.xml, cobertura.xml]` | Coverage candidates, checked in order. Prefer attribution-capable sources first. |
 | `min_coverage` | number | `80` | Default per-file minimum for legacy/generated rules. |
 | `min_coverage_global` | number or omitted | `null` | Optional project-level coverage threshold. |
 | `min_matched_coverage` | number or omitted | `null` | Optional default for matching-test-only coverage. |

@@ -42,7 +42,7 @@ This is useful when local development can generate attribution data but CI only 
 - **Cobertura**: Parity reads per-file coverage % and project-level % from Cobertura. No "which test covered this file".
 - **Parity per-test**: If you point `coverage_xml` at a directory containing `index.json`, parity merges one report per test and computes `matched-coverage` and `coverage-attribution` from that data.
 - **Parity JSON**: If you point `coverage_xml` at `parity-coverage.json`, parity reads language-neutral per-line test attribution for `matched-coverage` and `coverage-attribution`.
-- **PHPUnit XML**: If you point `coverage_xml` at a directory that contains `index.xml`, parity uses `PhpUnitXmlCoverageReader` and shows per-file %, global %, and a **"Covered by"** column with the test names that cover each source file (truncated to a few names + count).
+- **PHPUnit XML**: If you point `coverage_xml` at a directory that contains `index.xml`, parity uses `PhpUnitXmlCoverageReader` and computes per-file %, global %, `matched-coverage`, and `coverage-attribution`. Add `--show-tests` to list the covering tests in table output.
 
 To get per-test coverage in the table, use an attribution-capable source and list it first in `coverage_xml`:
 

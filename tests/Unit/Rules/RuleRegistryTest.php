@@ -234,6 +234,7 @@ class RuleRegistryTest extends TestCase
             {
                 return [
                     'linkers.*' => 'string', // dotted — should be skipped by validator
+                    'levels.*' => 'in:1,2',
                 ];
             }
 
@@ -264,6 +265,8 @@ class RuleRegistryTest extends TestCase
         $resolved = $this->registry->resolve(['dotted-rule']);
 
         expect($resolved)->toHaveCount(1);
+        expect($this->registry->resolve([['dotted-rule' => ['levels' => [1, '2']]]]))->toHaveCount(1);
+        expect(fn () => $this->registry->resolve([['dotted-rule' => ['levels' => [3]]]]))->toThrow(\InvalidArgumentException::class);
     }
 
     public function test_rejects_unknown_linker_names(): void

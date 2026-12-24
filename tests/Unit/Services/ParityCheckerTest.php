@@ -139,4 +139,15 @@ PHP;
             'Qux' => 'App\Services\Nested\Qux',
         ]);
     }
+
+    public function test_use_map_ignores_comments(): void
+    {
+        $checker = new ParityChecker(new NamespaceHelper, '/project');
+
+        expect($checker->extractUseMap("<?php\nuse App\\{\n    Foo, // main, primary\n    Bar,\n};\nuse App\\Baz;\n// use Legacy\\Baz;\n"))->toEqualCanonicalizing([
+            'Foo' => 'App\Foo',
+            'Bar' => 'App\Bar',
+            'Baz' => 'App\Baz',
+        ]);
+    }
 }
