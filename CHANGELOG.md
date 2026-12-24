@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Matched coverage no longer credits a test whose name merely contains the expected test name (`SuperFooTest` for `FooTest`), or a same-named test in another namespace when the report names the expected test.
 - `--show-tests` and the `show_names` rule parameter list the covering tests in table output.
 - `parity check --format=json` always writes one JSON document to stdout, including for missing source paths and empty configurations. Notices go to stderr.
 - `min_coverage_global` is enforced when no structures are configured.

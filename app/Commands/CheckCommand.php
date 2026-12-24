@@ -134,6 +134,7 @@ class CheckCommand extends Command
 
         $checker = new ParityChecker($namespaceHelper, $projectRoot);
         $showTestNames = (bool) $this->option('show-tests');
+        $reportedTestClasses = $this->reportedTestClasses($testsByFile, $coverageData['reportedTests'] ?? []);
         $hasFailure = $globalPercent !== null && $minCoverageGlobal !== null && $globalPercent < $minCoverageGlobal;
         $expectedTestPaths = [];
         $allFileCoverages = [];
@@ -224,6 +225,7 @@ class CheckCommand extends Command
                 }
 
                 $expectedTestClass = pathinfo($expectedTestRelative, PATHINFO_FILENAME);
+                $expectedTestIdentifier = $namespaceHelper->pathToFqcn($expectedTestRelative);
 
                 // Build rule context with all available data
                 $context = new RuleContext(
@@ -241,6 +243,7 @@ class CheckCommand extends Command
                     expectedTestClassName: $expectedTestClass,
                     lineCoverage: $perLine,
                     totalExecutableLines: $executable,
+                    expectedTestIdentifier: isset($reportedTestClasses[strtolower($expectedTestIdentifier)]) ? $expectedTestIdentifier : '',
                 );
 
                 // Evaluate all rules
@@ -666,6 +669,24 @@ class CheckCommand extends Command
         $isAbsolute = str_starts_with($candidate, '/') || preg_match('#^[A-Za-z]:[\\\\/]#', $candidate) === 1;
 
         return $isAbsolute && ! file_exists($path) ? $candidate : $path;
+    }
+
+    /**
+     * @param  array<string, list<string>>  $testsByFile
+     * @param  list<string>  $reportedTests
+     * @return array<string, true> lowercase qualified test identifiers named by the coverage report
+     */
+    private function reportedTestClasses(array $testsByFile, array $reportedTests): array
+    {
+        $classes = [];
+        foreach ([...array_values($testsByFile), $reportedTests] as $names) {
+            foreach ($names as $name) {
+                $class = strtolower(explode('::', (string) $name, 2)[0]);
+                $classes[str_starts_with($class, 'p\\') ? substr($class, 2) : $class] = true;
+            }
+        }
+
+        return $classes;
     }
 
     /** Machine-readable formats own stdout, so their notices go to stderr. */
