@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `--show-tests` and the `show_names` rule parameter list the covering tests in table output.
+- `parity check --format=json` always writes one JSON document to stdout, including for missing source paths and empty configurations. Notices go to stderr.
+- `min_coverage_global` is enforced when no structures are configured.
+- Unknown `--format` values and unknown coverage linkers fail with a clear message instead of being ignored.
+- A `parity.yaml` that is not a mapping now explains the failure.
+- `parity test --output` accepts an absolute path when running the check.
+- Cobertura files containing several classes combine their coverage instead of using the last class.
+- Coverage links support grouped imports and grouped attributes, and ignore comments.
+- The generated `parity.yaml` links to the current repository.
+
+### Security
+- Updated Guzzle, PSR-7, phpdotenv, Carbon, Symfony ErrorHandler, and Pint to releases without known advisories.
+
 ## [1.5.0] - 2026-11-19
 
 ### Added

@@ -41,7 +41,7 @@ class CoverageLinkerRegistry
      */
     public static function fromConfig(?array $linkerNames = null, string $attributeFqcn = 'PHPUnit\Framework\Attributes\CoversClass'): self
     {
-        if ($linkerNames === null || $linkerNames === [] || $linkerNames === ['auto']) {
+        if ($linkerNames === null || $linkerNames === [] || in_array('auto', $linkerNames, true)) {
             return new self([
                 new PestCoversLinker,
                 new PhpAttributeLinker($attributeFqcn),

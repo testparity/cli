@@ -27,6 +27,8 @@ S004-FR-004.a The check **MUST NOT** require the class to extend `TestCase` or a
 
 S004-FR-005 [P1] `PhpAttributeLinker::extractCoveredClasses()` **MUST** extract class names from PHP 8 attribute syntax `#[CoversClass(ClassName::class)]`.
 S004-FR-005.a The linker **MUST** support multiple `#[CoversClass()]` attributes on the same class.
+S004-FR-005.c The linker **MUST** support several attributes in one group: `#[CoversClass(Foo::class), CoversClass(Bar::class)]`.
+S004-FR-005.d Comments **MUST** be ignored by both linkers, so prose and disabled declarations have no effect.
 S004-FR-005.b The attribute name to match **MUST** be derived from the configured FQCN's short name (last segment after `\`).
 
 S004-FR-012 [P1] `PhpAttributeLinker::extractCoveredClasses()` **MUST** only scan the portion of the file before the first `class` keyword.

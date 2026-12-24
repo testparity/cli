@@ -73,19 +73,16 @@ class CoverageReader
             $this->storeCoveragePath($map, $name, $percent, $root);
         }
 
-        $classes = $xpath->query('//class[@filename]');
-        foreach ($classes as $class) {
+        // Reporters emit one <class> per class, so a file with several classes appears several times.
+        $classesByFile = [];
+        foreach ($xpath->query('//class[@filename]') as $class) {
             $filename = $class->getAttribute('filename');
-            if ($filename === '') {
-                continue;
+            if ($filename !== '') {
+                $classesByFile[$filename][] = $class;
             }
-
-            $lineRate = $class->getAttribute('line-rate');
-            $percent = $lineRate !== ''
-                ? round(((float) $lineRate) * 100, 2)
-                : $this->readCoberturaLinePercent($xpath, $class);
-
-            $this->storeCoveragePath($map, $filename, $percent, $root);
+        }
+        foreach ($classesByFile as $filename => $classes) {
+            $this->storeCoveragePath($map, (string) $filename, $this->readCoberturaFilePercent($xpath, $classes), $root);
         }
 
         return $map;
@@ -261,21 +258,36 @@ class CoverageReader
         return ['coveredLines' => $coveredLines, 'totalExecutable' => $totalExecutable, 'executableLines' => $executableByPath];
     }
 
-    private function readCoberturaLinePercent(DOMXPath $xpath, \DOMNode $class): float
+    /** @param  non-empty-list<\DOMElement>  $classes */
+    private function readCoberturaFilePercent(DOMXPath $xpath, array $classes): float
     {
-        $lines = $xpath->query('lines/line', $class);
-        if ($lines->length === 0) {
-            return 100.0;
-        }
-
-        $covered = 0;
-        foreach ($lines as $line) {
-            if ((int) $line->getAttribute('hits') > 0) {
-                $covered++;
+        $rates = [];
+        $lineCoverage = [];
+        foreach ($classes as $class) {
+            $lineRate = $class->getAttribute('line-rate');
+            if ($lineRate !== '') {
+                $rates[] = round(((float) $lineRate) * 100, 2);
+            }
+            foreach ($xpath->query('lines/line', $class) as $line) {
+                $number = $line->getAttribute('number') ?: $line->getAttribute('nr');
+                $covered = (int) $line->getAttribute('hits') > 0;
+                if ($number === '') {
+                    $lineCoverage[] = $covered;
+                } else {
+                    $lineCoverage['line '.$number] = ($lineCoverage['line '.$number] ?? false) || $covered;
+                }
             }
         }
 
-        return round(100.0 * $covered / $lines->length, 2);
+        if (count($classes) === 1 && $rates !== []) {
+            return $rates[0];
+        }
+        if ($lineCoverage !== []) {
+            return round(100.0 * count(array_filter($lineCoverage)) / count($lineCoverage), 2);
+        }
+
+        // Without lines the rates cannot be weighted; never report more than the weakest class.
+        return $rates !== [] ? min($rates) : 100.0;
     }
 
     /**

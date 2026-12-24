@@ -127,4 +127,16 @@ PHP;
 
         rmdir($path);
     }
+
+    public function test_extract_use_map_reads_grouped_imports(): void
+    {
+        $checker = new ParityChecker(new NamespaceHelper, '/project');
+
+        expect($checker->extractUseMap("<?php\nuse App\\Services\\{Foo, Bar as Baz,\n    Nested\\Qux};\nuse App\\Other;"))->toEqualCanonicalizing([
+            'Other' => 'App\Other',
+            'Foo' => 'App\Services\Foo',
+            'Baz' => 'App\Services\Bar',
+            'Qux' => 'App\Services\Nested\Qux',
+        ]);
+    }
 }

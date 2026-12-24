@@ -47,6 +47,7 @@ Options:
 | --- | --- | --- |
 | `--config=path/to/parity.yaml` | `./parity.yaml` discovered from current/project root | Sets the config path and makes relative paths resolve from that config's directory. |
 | `--format=table` | `table` | Renders human-readable structure tables and a summary. |
+| `--format=github` | `table` | Emits GitHub-flavored Markdown for pull request comments. |
 | `--format=json` | `table` | Emits a single JSON document with no warnings, headings, ANSI tags, or extra prose. |
 | `--show-tests` | `false` | Displays individual test names when the selected coverage source includes attribution data. Has no effect for Clover or Cobertura. |
 
@@ -245,6 +246,7 @@ Class reference resolution supports:
 
 - imported class aliases from `use Foo\Bar as Baz;`
 - imported short names from `use Foo\Bar;`
+- grouped imports from `use Foo\{Bar, Baz as Qux};`
 - relative names in the current namespace
 - leading-backslash absolute names
 - string literal FQCNs

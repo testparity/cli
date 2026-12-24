@@ -22,6 +22,8 @@ use App\Services\SuiteCoverageComparison;
 use App\Settings\Settings;
 use Illuminate\Support\Facades\File;
 use LaravelZero\Framework\Commands\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
@@ -31,6 +33,8 @@ use Symfony\Component\Yaml\Yaml;
  */
 class CheckCommand extends Command
 {
+    public const FORMATS = ['table', 'json', 'github'];
+
     protected $signature = 'check
         {--show-tests : Show test names that cover each file in the table (attribution formats only: Parity JSON, Parity per-test reports, or PHPUnit XML; default is count only)}
         {--format=table : Output format: table (default), json, or github}
@@ -41,6 +45,13 @@ class CheckCommand extends Command
 
     public function handle(RuleRegistry $ruleRegistry): int
     {
+        $format = $this->option('format');
+        if (! in_array($format, self::FORMATS, true)) {
+            $this->error('Unknown --format value. Available: '.implode(', ', self::FORMATS).'.');
+
+            return self::FAILURE;
+        }
+
         $configOption = $this->option('config');
         $projectRoot = $configOption
             ? $this->resolveProjectRootFromConfig((string) $configOption)
@@ -63,8 +74,7 @@ class CheckCommand extends Command
         // ── Settings ───────────────────────────────────────────────
         $settings = Settings::fromConfig($config);
         $namespaceHelper = new NamespaceHelper(settings: $settings);
-        $format = $this->option('format');
-        $isTable = ! in_array($format, ['json', 'github'], true);
+        $isTable = $format === 'table';
 
         // ── Plugins ──────────────────────────────────────────────
         $pluginLoader = new PluginLoader;
@@ -119,9 +129,7 @@ class CheckCommand extends Command
         // ── Structures ─────────────────────────────────────────────
         $structures = $config['structure'] ?? [];
         if ($structures === []) {
-            $this->warn('No structure entries in parity.yaml.');
-
-            return self::SUCCESS;
+            $this->notice('No structure entries in parity.yaml.', $isTable);
         }
 
         $checker = new ParityChecker($namespaceHelper, $projectRoot);
@@ -164,7 +172,13 @@ class CheckCommand extends Command
                     return self::FAILURE;
                 }
 
-                $this->warn("Source path does not exist: {$sourcePath}");
+                $this->notice("Source path does not exist: {$sourcePath}", $isTable);
+                $jsonReport['structures'][] = [
+                    'name' => $name,
+                    'source_path' => $sourcePath,
+                    'test_path' => $testPath,
+                    'files' => [],
+                ];
 
                 continue;
             }
@@ -275,6 +289,7 @@ class CheckCommand extends Command
                     'relativeTest' => $relativeTest,
                     'ruleResults' => $ruleResults,
                     'allPassed' => $allPassed,
+                    'coveringTests' => $coveringTests,
                 ];
 
                 // Collect JSON data
@@ -321,7 +336,7 @@ class CheckCommand extends Command
             ];
 
             if ($isTable) {
-                $tableRows = $this->buildDynamicTableRows($fileRows, $resolvedRules);
+                $tableRows = $this->buildDynamicTableRows($fileRows, $resolvedRules, $showTestNames);
                 if ($tableRows !== []) {
                     $this->newLine();
                     $headers = $this->buildDynamicHeaders($resolvedRules);
@@ -487,7 +502,7 @@ class CheckCommand extends Command
     /**
      * Build table rows dynamically from rule results.
      */
-    private function buildDynamicTableRows(array $fileRows, array $resolvedRules): array
+    private function buildDynamicTableRows(array $fileRows, array $resolvedRules, bool $showTestNames = false): array
     {
         if ($fileRows === []) {
             return [];
@@ -540,7 +555,11 @@ class CheckCommand extends Command
                 /** @var RuleInterface $rule */
                 $rule = $rr['rule'];
                 if ($rule->columnHeader() !== null) {
-                    $tableRow[] = $rule->formatCell($rr['result']);
+                    $listNames = $rule instanceof CoverageAttributionRule && $row['coveringTests'] !== []
+                        && ($showTestNames || filter_var($rr['params']['show_names'] ?? false, FILTER_VALIDATE_BOOL));
+                    $tableRow[] = $listNames
+                        ? OutputFormatter::escape(implode("\n", $row['coveringTests']))
+                        : $rule->formatCell($rr['result']);
                     // CoverageAttributionRule adds a second "Other" column
                     if ($rule instanceof CoverageAttributionRule) {
                         $tableRow[] = $rule->formatOtherCell($rr['result']);
@@ -567,7 +586,7 @@ class CheckCommand extends Command
         $coveragePath = null;
         $hasAttributionCoverage = false;
         foreach ($coverageCandidates as $candidate) {
-            $path = $projectRoot.'/'.ltrim((string) $candidate, '/');
+            $path = $this->coverageCandidatePath((string) $candidate, $projectRoot);
             if (is_dir($path) && is_file($path.'/index.json')) {
                 $coveragePath = $path;
                 $hasAttributionCoverage = true;
@@ -638,6 +657,30 @@ class CheckCommand extends Command
         $observedLines = $result['observedLines'] ?? [];
 
         return compact('observedLines', 'executableLines', 'attributionComplete', 'reportedTests', 'coverageMap', 'testsByFile', 'lineCoverage', 'totalExecutable', 'globalPercent', 'hasAttributionCoverage', 'lineSignaturesByTest');
+    }
+
+    /** Candidates are relative to the project root; an absolute path is used when no such project file exists. */
+    private function coverageCandidatePath(string $candidate, string $projectRoot): string
+    {
+        $path = $projectRoot.'/'.ltrim($candidate, '/');
+        $isAbsolute = str_starts_with($candidate, '/') || preg_match('#^[A-Za-z]:[\\\\/]#', $candidate) === 1;
+
+        return $isAbsolute && ! file_exists($path) ? $candidate : $path;
+    }
+
+    /** Machine-readable formats own stdout, so their notices go to stderr. */
+    private function notice(string $message, bool $isTable): void
+    {
+        if ($isTable) {
+            $this->warn($message);
+
+            return;
+        }
+
+        $output = $this->output->getOutput();
+        if ($output instanceof ConsoleOutputInterface) {
+            $output->getErrorOutput()->writeln($message, OutputInterface::OUTPUT_RAW);
+        }
     }
 
     private function warnTestsNotMatchingAnyStructure(array $testsByFile, array $expectedTestPaths, NamespaceHelper $namespaceHelper): void
@@ -786,7 +829,13 @@ class CheckCommand extends Command
                 return null;
             }
 
-            return is_array($config) ? $config : null;
+            if (! is_array($config)) {
+                $this->error("Invalid config in {$configPath}: expected a YAML mapping.");
+
+                return null;
+            }
+
+            return $config;
         }
         $this->error('Install symfony/yaml to use parity.yaml, or use a PHP config.');
 

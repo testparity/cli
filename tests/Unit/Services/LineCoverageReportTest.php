@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\LineCoverageReport;
+use App\Services\ParityPerTestCoverageReader;
 use App\Services\SuiteCoverageComparison;
 
 it('exports exact associated lines and hashes physical source lines without source text', function () {
@@ -69,7 +70,7 @@ it('rejects coerced or absent coverage proof in per-test artifacts', function (a
     file_put_contents($dir.'/index.json', json_encode(['version' => 1, 'kind' => 'parity-per-test-coverage', 'reports' => [['test' => 'Tests\\FooTest', 'path' => 'report.json']]]));
     file_put_contents($dir.'/report.json', json_encode(['version' => 1, 'test' => 'Tests\\FooTest', 'files' => [$file]]));
     try {
-        $result = (new App\Services\ParityPerTestCoverageReader)->read($dir, null, true);
+        $result = (new ParityPerTestCoverageReader)->read($dir, null, true);
         expect($result['executableLines'] ?? [])->not->toHaveKey('src/Foo.php');
     } finally {
         unlink($dir.'/index.json');
