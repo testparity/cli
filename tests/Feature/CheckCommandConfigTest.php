@@ -3,6 +3,10 @@
 // Specs: S001-FR-010, S002-FR-005, S010-FR-005
 
 use Illuminate\Support\Facades\Artisan;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
+use Symfony\Component\Console\Output\ConsoleSectionOutput;
+use Symfony\Component\Console\Output\OutputInterface;
 
 it('fails cleanly when config yaml is invalid', function () {
     $root = createTemporaryParityProject('invalid-yaml');
@@ -405,6 +409,81 @@ it('completes native XML line evidence using explicitly supplied suite coverage 
         Artisan::call('check', $arguments + ['--suite-coverage' => 'suite.xml']);
         $file = json_decode(Artisan::output(), true)['structures'][0]['files'][0];
         expect($file['lineCoverage']['complete'])->toBeFalse();
+    } finally {
+        removeTemporaryParityProject($root);
+    }
+});
+
+it('rejects unknown formats', function () {
+    expect(Artisan::call('check', ['--format' => 'jsno']))->toBe(1);
+    expect(Artisan::output())->toContain('Unknown --format value. Available: table, json, github.');
+});
+
+it('explains a config that is not a mapping', function () {
+    $root = createTemporaryParityProject('scalar-config');
+    file_put_contents($root.'/parity.yaml', "just text\n");
+
+    try {
+        expect(Artisan::call('check', ['--config' => $root.'/parity.yaml']))->toBe(1);
+        expect(Artisan::output())->toContain('expected a YAML mapping');
+    } finally {
+        removeTemporaryParityProject($root);
+    }
+});
+
+it('sends notices to stderr when the format is JSON', function (string $structure, array $names, string $notice) {
+    $root = createTemporaryParityProject('json-notices');
+    file_put_contents($root.'/parity-coverage.json', json_encode(['files' => []]));
+    file_put_contents($root.'/parity.yaml', "coverage_xml: parity-coverage.json\n".$structure);
+    $output = new class extends BufferedOutput implements ConsoleOutputInterface
+    {
+        public ?BufferedOutput $errors = null;
+
+        public function getErrorOutput(): OutputInterface
+        {
+            return $this->errors ??= new BufferedOutput;
+        }
+
+        public function setErrorOutput(OutputInterface $error): void {}
+
+        public function section(): ConsoleSectionOutput
+        {
+            throw new LogicException('Sections are not used.');
+        }
+    };
+
+    try {
+        expect(Artisan::call('check', ['--config' => $root.'/parity.yaml', '--format' => 'json'], $output))->toBe(0);
+        $report = json_decode($output->fetch(), true, flags: JSON_THROW_ON_ERROR);
+        expect(array_column($report['structures'], 'name'))->toBe($names);
+        expect($output->getErrorOutput()->fetch())->toContain($notice);
+
+        Artisan::call('check', ['--config' => $root.'/parity.yaml']);
+        expect(Artisan::output())->toContain($notice);
+    } finally {
+        removeTemporaryParityProject($root);
+    }
+})->with([
+    'missing source' => ["structure:\n  - {name: Gone, paths: {source: gone, test: tests}}\n", ['Gone'], 'Source path does not exist: gone'],
+    'no structures' => ['', [], 'No structure entries in parity.yaml.'],
+]);
+
+it('lists covering test names in the table with --show-tests', function () {
+    $root = createTemporaryParityProject('show-tests');
+    mkdir($root.'/src', 0777, true);
+    mkdir($root.'/tests', 0777, true);
+    file_put_contents($root.'/src/Foo.php', "<?php\n");
+    file_put_contents($root.'/tests/FooTest.php', "<?php\n");
+    file_put_contents($root.'/parity-coverage.json', json_encode(['files' => [
+        ['path' => 'src/Foo.php', 'lines' => [['line' => 1, 'coveredBy' => ['Tests\FooTest::test_it']]]],
+    ]]));
+    file_put_contents($root.'/parity.yaml', "coverage_xml: parity-coverage.json\nstructure:\n  - {name: App, paths: {source: src, test: tests}, rules: [coverage-attribution]}\n");
+
+    try {
+        Artisan::call('check', ['--config' => $root.'/parity.yaml']);
+        expect(Artisan::output())->not->toContain('Tests\FooTest::test_it');
+        Artisan::call('check', ['--config' => $root.'/parity.yaml', '--show-tests' => true]);
+        expect(Artisan::output())->toContain('Tests\FooTest::test_it');
     } finally {
         removeTemporaryParityProject($root);
     }

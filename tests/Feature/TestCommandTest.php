@@ -353,3 +353,19 @@ it('says when a failing test command printed nothing', function () {
     expect(Artisan::output())->toContain('(exit code 3)')
         ->toContain('The test command produced no output');
 });
+
+it('rejects unknown formats before running tests', function () {
+    expect(Artisan::call('test', ['--format' => 'jsno']))->toBe(1);
+    expect(Artisan::output())->toContain('Unknown --format value. Available: table, json, github.');
+});
+
+it('explains an unusable config before running tests', function (string $config, string $message) {
+    $root = createParityTestProject('parity-test-unusable-config');
+    file_put_contents($root.'/parity.yaml', $config);
+
+    expect(Artisan::call('test', ['--config' => $root.'/parity.yaml']))->toBe(1);
+    expect(Artisan::output())->toContain($message);
+})->with([
+    'not a mapping' => ["just text\n", 'expected a YAML mapping'],
+    'invalid YAML' => ['structure: [', 'Invalid YAML in'],
+]);
