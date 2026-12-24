@@ -1,6 +1,9 @@
 <?php
 
+use App\Providers\AppServiceProvider;
+use App\Providers\GitVersionFallbackProvider;
+
 return [
-    App\Providers\GitVersionFallbackProvider::class,
-    App\Providers\AppServiceProvider::class,
+    GitVersionFallbackProvider::class,
+    AppServiceProvider::class,
 ];
