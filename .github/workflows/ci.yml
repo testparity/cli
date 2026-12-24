@@ -46,10 +46,10 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
 
-      - name: Validate dependencies
-        run: |
-          composer validate --strict
-          composer audit --locked --no-interaction
+      # The base commit is only measured here. The CI job audits the candidate's dependencies;
+      # auditing the base would block the pull request that fixes an advisory.
+      - name: Validate composer files
+        run: composer validate --strict
 
       - name: Run Pint
         run: ./vendor/bin/pint --test

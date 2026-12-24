@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Rules;
 
+use App\Rules\EnforceCoverageLinkRule;
 use App\Rules\MinimumCoverageRule;
+use App\Rules\RuleContext;
+use App\Rules\RuleInterface;
 use App\Rules\RuleRegistry;
+use App\Rules\RuleResult;
 use App\Rules\TestExistsRule;
 use PHPUnit\Framework\TestCase;
 
@@ -219,7 +223,7 @@ class RuleRegistryTest extends TestCase
     public function test_resolve_skips_dotted_param_keys(): void
     {
         // Register a rule whose parameter spec has a nested dotted key
-        $ruleWithDotted = new class implements \App\Rules\RuleInterface
+        $ruleWithDotted = new class implements RuleInterface
         {
             public function name(): string
             {
@@ -230,12 +234,13 @@ class RuleRegistryTest extends TestCase
             {
                 return [
                     'linkers.*' => 'string', // dotted — should be skipped by validator
+                    'levels.*' => 'in:1,2',
                 ];
             }
 
-            public function evaluate(\App\Rules\RuleContext $ctx, array $params): \App\Rules\RuleResult
+            public function evaluate(RuleContext $ctx, array $params): RuleResult
             {
-                return \App\Rules\RuleResult::pass('ok');
+                return RuleResult::pass('ok');
             }
 
             public function columnHeader(): ?string
@@ -243,7 +248,7 @@ class RuleRegistryTest extends TestCase
                 return null;
             }
 
-            public function formatCell(\App\Rules\RuleResult $r): string
+            public function formatCell(RuleResult $r): string
             {
                 return '';
             }
@@ -260,5 +265,17 @@ class RuleRegistryTest extends TestCase
         $resolved = $this->registry->resolve(['dotted-rule']);
 
         expect($resolved)->toHaveCount(1);
+        expect($this->registry->resolve([['dotted-rule' => ['levels' => [1, '2']]]]))->toHaveCount(1);
+        expect(fn () => $this->registry->resolve([['dotted-rule' => ['levels' => [3]]]]))->toThrow(\InvalidArgumentException::class);
+    }
+
+    public function test_rejects_unknown_linker_names(): void
+    {
+        $registry = new RuleRegistry;
+        $registry->register(new EnforceCoverageLinkRule);
+
+        expect($registry->resolve([['enforce-coverage-link' => ['linkers' => ['auto', 'pest-covers']]]]))->toHaveCount(1);
+        expect(fn () => $registry->resolve([['enforce-coverage-link' => ['linkers' => ['pest-cover']]]]))
+            ->toThrow(\InvalidArgumentException::class, "contains unknown value 'pest-cover'");
     }
 }

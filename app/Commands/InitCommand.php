@@ -17,7 +17,7 @@ class InitCommand extends Command
 
     private const DEFAULT_CONFIG = <<<'YAML'
 # Parity — structural parity and coverage validation
-# Docs: https://github.com/eupry/parity
+# Docs: https://github.com/testparity/cli
 
 # Project-wide settings (all configurable, sensible defaults for PHP/Laravel)
 settings:

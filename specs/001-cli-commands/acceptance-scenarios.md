@@ -58,7 +58,7 @@
 
 **Given** a valid `parity.yaml` with `structure: []` (empty array) and a valid coverage file
 **When** the user runs `parity check`
-**Then** the command prints a warning `No structure entries in parity.yaml.` and returns exit code 0 (no violations possible).
+**Then** the command prints a warning `No structure entries in parity.yaml.` and returns exit code 0, unless `min_coverage_global` is set and not met.
 
 ### S001-AS-011 Global coverage below threshold [P2]
 

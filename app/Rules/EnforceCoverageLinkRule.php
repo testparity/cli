@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Rules;
 
 use App\Services\CoverageLinkers\CoverageLinkerRegistry;
+use App\Services\NamespaceHelper;
 use App\Services\ParityChecker;
 
 /**
@@ -38,7 +39,7 @@ class EnforceCoverageLinkRule implements RuleInterface
         $registry = CoverageLinkerRegistry::fromConfig($linkerNames, $attributeFqcn);
 
         $checker = new ParityChecker(
-            new \App\Services\NamespaceHelper,
+            new NamespaceHelper,
             $context->projectRoot
         );
 

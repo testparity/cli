@@ -6,7 +6,7 @@
 | S001-EC-002 | `parity.yaml` exists but `file_get_contents()` returns false (unreadable) | Print error: `Could not read config: {path}`. Return exit code 1. |
 | S001-EC-003 | `parity.yaml` contains invalid YAML (malformed syntax) | Symfony Yaml parser throws `ParseException`. The exception **MUST** propagate or be caught and reported. Return exit code 1. |
 | S001-EC-004 | All `coverage_xml` candidate paths resolve to nonexistent files/directories | Print error: `No coverage file or directory found (tried: {comma-separated list}).` Return exit code 1. |
-| S001-EC-005 | `structure` key is present but its value is an empty array | Print warning: `No structure entries in parity.yaml.` Return exit code 0 (success -- no structures means no violations). |
+| S001-EC-005 | `structure` key is present but its value is an empty array | Print warning: `No structure entries in parity.yaml.` Return exit code 0, unless `min_coverage_global` is set and not met. |
 | S001-EC-006 | A structure entry's source path points to a directory that does not exist | Print warning: `Source path does not exist: {path}`. Skip the structure entry. Continue processing remaining structures. Do not treat as failure. |
 | S001-EC-007 | A source directory exists but contains no files matching `source_extension` | Produce an empty table for that structure (no file rows). The structure does not contribute any failures. |
 | S001-EC-008 | `--config` flag points to a file that does not exist (`realpath()` returns false) | Print error: `parity.yaml not found. Run from project root, place parity.yaml there, or use --config=path.` Return exit code 1. Same error as S001-EC-001 -- the command does not distinguish between missing cwd config and missing `--config` target. |

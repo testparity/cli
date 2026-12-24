@@ -18,6 +18,8 @@ class PestCoversLinker implements CoverageLinkerInterface
 {
     public function supports(string $testFileContent): bool
     {
+        $testFileContent = PhpComments::blank($testFileContent);
+
         // Pest files have no class declaration but use it()/test()/describe()
         $hasClass = (bool) preg_match('/\bclass\s+\w+\s*(extends|implements|\{)/', $testFileContent);
         $hasPestCalls = (bool) preg_match('/\b(?:it|test|describe|beforeEach|beforeAll)\s*\(/', $testFileContent);
@@ -27,6 +29,7 @@ class PestCoversLinker implements CoverageLinkerInterface
 
     public function extractCoveredClasses(string $source, array $useMap, ?string $namespace): array
     {
+        $source = PhpComments::blank($source);
         $covered = [];
 
         // Match ->covers(...) and ->coversClass(...) (chained on test calls)

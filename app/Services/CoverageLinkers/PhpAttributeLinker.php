@@ -26,11 +26,13 @@ class PhpAttributeLinker implements CoverageLinkerInterface
     public function supports(string $testFileContent): bool
     {
         // PHP attribute linker works on files with a class declaration
-        return (bool) preg_match('/\bclass\s+\w+/', $testFileContent);
+        return (bool) preg_match('/\bclass\s+\w+/', PhpComments::blank($testFileContent));
     }
 
     public function extractCoveredClasses(string $source, array $useMap, ?string $namespace): array
     {
+        $source = PhpComments::blank($source);
+
         // Only consider the part of the file before the first "class " (test class)
         $classPos = preg_match('/\bclass\s+\w+/', $source, $m, PREG_OFFSET_CAPTURE) ? $m[0][1] : strlen($source);
         $beforeClass = substr($source, 0, $classPos);
@@ -51,10 +53,7 @@ class PhpAttributeLinker implements CoverageLinkerInterface
                         $depth--;
                         if ($depth === 0) {
                             $attributeContent = substr($beforeClass, $start, $j - $start);
-                            $fqcn = $this->parseCoversClassFromBlock($attributeContent, $useMap, $namespace);
-                            if ($fqcn !== null) {
-                                $covered[] = $fqcn;
-                            }
+                            array_push($covered, ...$this->parseCoversClassesFromBlock($attributeContent, $useMap, $namespace));
                             $i = $j + 1;
                             break;
                         }
@@ -78,20 +77,30 @@ class PhpAttributeLinker implements CoverageLinkerInterface
         return 'php-attribute';
     }
 
-    private function parseCoversClassFromBlock(string $attributeContent, array $useMap, ?string $classNamespace): ?string
+    /**
+     * One block can group several attributes: #[CoversClass(Foo::class), CoversClass(Bar::class)]
+     *
+     * @return list<string>
+     */
+    private function parseCoversClassesFromBlock(string $attributeContent, array $useMap, ?string $classNamespace): array
     {
         $pattern = '/\b'.preg_quote($this->attributeShortName, '/').'\s*\(/';
-        if (! preg_match($pattern, $attributeContent, $argMatch, PREG_OFFSET_CAPTURE)) {
-            return null;
-        }
-        $open = $argMatch[0][1] + strlen($argMatch[0][0]) - 1;
-        $arg = $this->extractBalancedParens($attributeContent, $open);
-        if ($arg === null) {
-            return null;
-        }
-        $arg = trim(preg_replace('/\s+/', ' ', $arg));
+        preg_match_all($pattern, $attributeContent, $matches, PREG_OFFSET_CAPTURE);
 
-        return $this->resolveClassReference($arg, $useMap, $classNamespace);
+        $covered = [];
+        foreach ($matches[0] as [$match, $offset]) {
+            $arg = $this->extractBalancedParens($attributeContent, $offset + strlen($match) - 1);
+            if ($arg === null) {
+                continue;
+            }
+            $arg = rtrim(trim(preg_replace('/\s+/', ' ', $arg)), ', ');
+            $fqcn = self::resolveClassReference($arg, $useMap, $classNamespace);
+            if ($fqcn !== null) {
+                $covered[] = $fqcn;
+            }
+        }
+
+        return $covered;
     }
 
     /**

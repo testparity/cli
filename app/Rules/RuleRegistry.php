@@ -96,8 +96,10 @@ class RuleRegistry
     private function validateParams(string $ruleName, array $params, array $paramSpec): void
     {
         foreach ($paramSpec as $key => $spec) {
-            // Skip nested validators (e.g. 'linkers.*')
-            if (str_contains($key, '.')) {
+            // List item validators (e.g. 'linkers.*')
+            if (str_ends_with($key, '.*')) {
+                $this->validateListItems($ruleName, substr($key, 0, -2), $params, $spec);
+
                 continue;
             }
 
@@ -138,6 +140,33 @@ class RuleRegistry
                     if ((float) $value > $maximum) {
                         throw new \InvalidArgumentException("Rule '{$ruleName}' parameter '{$key}' must be at most {$maximum}");
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  string|list<string>  $spec
+     *
+     * @throws \InvalidArgumentException
+     */
+    private function validateListItems(string $ruleName, string $key, array $params, string|array $spec): void
+    {
+        $items = $params[$key] ?? null;
+        if (! is_array($items)) {
+            return;
+        }
+
+        foreach (is_string($spec) ? explode('|', $spec) : $spec as $part) {
+            if (! str_starts_with($part, 'in:')) {
+                continue;
+            }
+            $allowed = explode(',', substr($part, 3));
+            foreach ($items as $item) {
+                $isListable = is_string($item) || is_int($item) || is_float($item);
+                if (! $isListable || ! in_array((string) $item, $allowed, true)) {
+                    $given = is_scalar($item) ? "'{$item}'" : get_debug_type($item);
+                    throw new \InvalidArgumentException("Rule '{$ruleName}' parameter '{$key}' contains unknown value {$given}. Available: ".implode(', ', $allowed));
                 }
             }
         }

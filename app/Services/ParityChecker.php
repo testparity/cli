@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Services\CoverageLinkers\CoverageLinkerRegistry;
+use App\Services\CoverageLinkers\PhpComments;
+use Composer\Autoload\ClassLoader;
 
 /**
  * Specs: S004, S007
@@ -22,7 +24,7 @@ class ParityChecker
     public function ensureAutoloadLoaded(): void
     {
         $autoload = $this->projectRoot.'/vendor/autoload.php';
-        if (is_file($autoload) && ! class_exists(\Composer\Autoload\ClassLoader::class, false)) {
+        if (is_file($autoload) && ! class_exists(ClassLoader::class, false)) {
             require_once $autoload;
         }
     }
@@ -120,12 +122,26 @@ class ParityChecker
     /** @return array<string, string> short name => FQCN */
     public function extractUseMap(string $source): array
     {
+        $source = PhpComments::blank($source);
         $map = [];
         if (preg_match_all('/\buse\s+([\w\\\\]+)(?:\s+as\s+(\w+))?\s*;/', $source, $m, PREG_SET_ORDER)) {
             foreach ($m as $match) {
                 $fqcn = trim($match[1], '\\');
                 $alias = isset($match[2]) ? $match[2] : (basename(str_replace('\\', '/', $fqcn)));
                 $map[$alias] = $fqcn;
+            }
+        }
+
+        // Grouped imports: use App\Services\{Foo, Bar as Baz, Nested\Qux};
+        if (preg_match_all('/\buse\s+([\w\\\\]+)\\\\\s*\{([^}]*)\}\s*;/', $source, $groups, PREG_SET_ORDER)) {
+            foreach ($groups as $group) {
+                foreach (explode(',', $group[2]) as $import) {
+                    if (preg_match('/^\s*([\w\\\\]+)(?:\s+as\s+(\w+))?\s*$/', $import, $match) !== 1) {
+                        continue;
+                    }
+                    $fqcn = trim($group[1], '\\').'\\'.trim($match[1], '\\');
+                    $map[$match[2] ?? basename(str_replace('\\', '/', $fqcn))] = $fqcn;
+                }
             }
         }
 

@@ -7,6 +7,7 @@ namespace Tests\Unit\Services;
 use App\Services\CoverageLinkers\CoverageLinkerRegistry;
 use App\Services\NamespaceHelper;
 use App\Services\ParityChecker;
+use Composer\Autoload\ClassLoader;
 use PHPUnit\Framework\TestCase;
 
 class ParityCheckerTest extends TestCase
@@ -126,5 +127,44 @@ PHP;
         }
 
         rmdir($path);
+    }
+
+    public function test_extract_use_map_reads_grouped_imports(): void
+    {
+        $checker = new ParityChecker(new NamespaceHelper, '/project');
+
+        expect($checker->extractUseMap("<?php\nuse App\\Services\\{Foo, Bar as Baz,\n    Nested\\Qux};\nuse App\\Other;"))->toEqualCanonicalizing([
+            'Other' => 'App\Other',
+            'Foo' => 'App\Services\Foo',
+            'Baz' => 'App\Services\Bar',
+            'Qux' => 'App\Services\Nested\Qux',
+        ]);
+    }
+
+    public function test_use_map_ignores_comments(): void
+    {
+        $checker = new ParityChecker(new NamespaceHelper, '/project');
+
+        expect($checker->extractUseMap("<?php\nuse App\\{\n    Foo, // main, primary\n    Bar,\n};\nuse App\\Baz;\n// use Legacy\\Baz;\n"))->toEqualCanonicalizing([
+            'Foo' => 'App\Foo',
+            'Bar' => 'App\Bar',
+            'Baz' => 'App\Baz',
+        ]);
+    }
+
+    public function test_keeps_the_running_autoloader(): void
+    {
+        $root = sys_get_temp_dir().'/parity-autoload-'.uniqid();
+        mkdir($root.'/vendor', 0777, true);
+        file_put_contents($root.'/vendor/autoload.php', '<?php throw new RuntimeException("loaded twice");');
+
+        try {
+            (new ParityChecker(new NamespaceHelper, $root))->ensureAutoloadLoaded();
+            expect(class_exists(ClassLoader::class, false))->toBeTrue();
+        } finally {
+            unlink($root.'/vendor/autoload.php');
+            rmdir($root.'/vendor');
+            rmdir($root);
+        }
     }
 }

@@ -1,6 +1,6 @@
 # Samples
 
-Each sample repository runs a real test suite in a different ecosystem and proves that Parity catches what global coverage hides. The repositories are intentionally split so each one installs the public Packagist package during CI and proves the release path without private tokens or a local source checkout.
+Each sample repository runs a real test suite in a different ecosystem and proves that Parity catches what global coverage hides. The repositories are intentionally split so each one runs the public release during CI without private tokens or a local source checkout.
 
 No sample commits coverage results. In CI, every sample runs its native suite, then `parity test` runs each belonging test file in isolation, normalizes the per-test coverage into `.parity/per-test`, and checks it.
 
@@ -32,22 +32,22 @@ Every sample has one weakly owned file and one strongly owned file. In the weak 
 | Cargo | `src/lib.rs` | 80% | 40% | 84.21% |
 | PHPUnit | `code/src/InvoiceCalculator.php` | 80% | 40% | 85.71% |
 | Pest | `code/src/Slugger.php` | 80% | 40% | 85.71% |
-| Jest | `code/src/sum.js` | 85.71% | 42.86% | 88.89% |
-| Mocha | `code/src/greeting.js` | 85.71% | 42.86% | 88.89% |
-| Vitest | `code/src/formatCurrency.ts` | 100% | 55.56% | 100% |
+| Jest | `code/src/sum.js` | 85.71% | 42.86% | 90% |
+| Mocha | `code/src/greeting.js` | 85.71% | 42.86% | 90% |
+| Vitest | `code/src/formatCurrency.ts` | 88.89% | 55.56% | 90.91% |
 
-The Vitest sample is the sharpest case: the project has 100% global coverage, but the belonging test still covers only 55.56% of `formatCurrency.ts`.
+Every project passes its 80% global gate, yet at best the belonging test covers 55.56% of the weakly owned file.
 
 Each sample README documents its exact source files, tests, and thresholds.
 
 ## CI Contract
 
-Every sample CI installs Parity from Packagist, removes any stale evidence, and generates fresh per-test coverage:
+Every sample CI removes any stale evidence and runs the [TestParity action](https://github.com/testparity/actions), which downloads the checksum-verified release and generates fresh per-test coverage. To reproduce it locally:
 
 ```bash
-composer global require "testparity/parity:^1.2" --prefer-dist --no-progress --no-interaction
+composer global require testparity/parity
 rm -rf -- .parity
-parity test --config=parity.yaml --format=json --show-tests
+parity test --config=parity.yaml --format=json
 ```
 
 That matters because the samples prove the public release path, not only the source checkout in this repository.

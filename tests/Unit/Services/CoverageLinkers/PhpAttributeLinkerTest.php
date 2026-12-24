@@ -250,4 +250,24 @@ PHP;
 
         expect($result)->toBeNull();
     }
+
+    public function test_reads_grouped_attributes_and_ignores_comments(): void
+    {
+        $source = <<<'PHP'
+<?php
+/** This class verifies two services. */
+// #[CoversClass(Disabled::class)]
+#[CoversClass(Foo::class), CoversClass(Bar::class,)]
+final class FooTest {}
+PHP;
+
+        expect((new PhpAttributeLinker)->extractCoveredClasses($source, [], 'App'))->toBe(['App\Foo', 'App\Bar']);
+    }
+
+    public function test_skips_an_attribute_with_unbalanced_parentheses(): void
+    {
+        $source = "<?php\n#[CoversClass(Foo::class]\nfinal class FooTest {}\n";
+
+        expect((new PhpAttributeLinker)->extractCoveredClasses($source, [], 'App'))->toBe([]);
+    }
 }

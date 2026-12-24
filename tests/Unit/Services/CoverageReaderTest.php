@@ -246,4 +246,23 @@ XML;
 
         rmdir($path);
     }
+
+    public function test_combines_cobertura_classes_that_share_a_file(): void
+    {
+        $read = function (string $classes): array {
+            $path = tempnam(sys_get_temp_dir(), 'cobertura');
+            file_put_contents($path, "<coverage><packages><package><classes>{$classes}</classes></package></packages></coverage>");
+            try {
+                return (new CoverageReader)->read($path, '/project');
+            } finally {
+                unlink($path);
+            }
+        };
+
+        expect($read('<class filename="src/Foo.cs" line-rate="0"><lines><line number="1" hits="0"/><line number="2" hits="0"/><line number="3" hits="0"/></lines></class>'
+            .'<class filename="src/Foo.cs" line-rate="1"><lines><line number="3" hits="1"/><line number="9" hits="1"/></lines></class>')['src/Foo.cs'])->toBe(50.0);
+        expect($read('<class filename="src/Foo.cs"><lines><line hits="1"/><line hits="0"/></lines></class>'
+            .'<class filename="src/Foo.cs"><lines><line hits="0"/><line hits="0"/></lines></class>')['src/Foo.cs'])->toBe(25.0);
+        expect($read('<class filename="src/Foo.cs" line-rate="0.25"/><class filename="src/Foo.cs" line-rate="1"/>')['src/Foo.cs'])->toBe(25.0);
+    }
 }

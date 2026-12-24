@@ -1,5 +1,7 @@
 <?php
 
+use Tests\TestCase;
+
 // Specs: S010-FR-005
 
 /*
@@ -13,4 +15,4 @@
 |
 */
 
-uses(Tests\TestCase::class)->in('Feature');
+uses(TestCase::class)->in('Feature');

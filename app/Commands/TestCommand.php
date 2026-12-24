@@ -34,6 +34,12 @@ class TestCommand extends Command
 
     public function handle(): int
     {
+        if (! in_array($this->option('format'), CheckCommand::FORMATS, true)) {
+            $this->error('Unknown --format value. Available: '.implode(', ', CheckCommand::FORMATS).'.');
+
+            return self::FAILURE;
+        }
+
         if ($this->option('suite-coverage') !== null && ($this->option('no-check') || $this->option('format') !== 'github')) {
             $this->error('--suite-coverage requires the GitHub-format check.');
 
@@ -407,6 +413,12 @@ class TestCommand extends Command
             return null;
         }
 
-        return is_array($config) ? $config : null;
+        if (! is_array($config)) {
+            $this->error("Invalid config in {$configPath}: expected a YAML mapping.");
+
+            return null;
+        }
+
+        return $config;
     }
 }
