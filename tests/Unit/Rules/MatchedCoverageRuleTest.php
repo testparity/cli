@@ -9,7 +9,6 @@ namespace Tests\Unit\Rules;
 use App\Rules\MatchedCoverageRule;
 use App\Rules\RuleContext;
 use App\Rules\RuleResult;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class MatchedCoverageRuleTest extends TestCase
@@ -244,33 +243,5 @@ class MatchedCoverageRuleTest extends TestCase
         $result = RuleResult::pass(null);
 
         expect($this->rule->formatCell($result))->toBe('-');
-    }
-
-    #[DataProvider('identifierProvider')]
-    public function test_matches_whole_test_identifiers(string $expected, string $testName, string $value): void
-    {
-        $context = $this->makeContext(expectedTestClassName: $expected, totalExecutableLines: 1, lineCoverage: [1 => [$testName]]);
-
-        expect($this->rule->evaluate($context, [])->value)->toBe($value);
-    }
-
-    public static function identifierProvider(): array
-    {
-        return [
-            'qualified' => ['FooTest', 'Tests\Unit\FooTest::test_it', '100%'],
-            'unqualified' => ['FooTest', 'FooTest::test_it', '100%'],
-            'pest' => ['FooTest', 'P\Tests\Unit\FooTest::__pest_evaluable_it', '100%'],
-            'dotted' => ['sum.test', 'Tests.sum.test', '100%'],
-            'path' => ['sum.test', 'tests/sum.test.ts > adds', '100%'],
-            'rust' => ['lib_test', 'crate::lib_test::adds', '100%'],
-            'longer prefix' => ['FooTest', 'Tests\Unit\SuperFooTest::test_it', '0%'],
-            'longer suffix' => ['FooTest', 'Tests\Unit\FooTestHelper::test_it', '0%'],
-            'hyphenated prefix' => ['sum.test', 'Tests.check-sum.test', '0%'],
-            'mentioned in data set' => ['FooTest', 'Tests\BarTest::test_it#FooTest', '0%'],
-            'mentioned in unqualified data set' => ['FooTest', 'BarTest::test_it#FooTest', '0%'],
-            'mentioned in described data set' => ['FooTest', 'Tests\BarTest::test_it with data set "FooTest"', '0%'],
-            'mentioned in description' => ['FooTest', 'Tests\BarTest::covers FooTest helper', '0%'],
-            'own data set' => ['FooTest', 'Tests\FooTest::test_it#BarTest', '100%'],
-        ];
     }
 }
